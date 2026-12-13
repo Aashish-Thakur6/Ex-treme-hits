@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ex-treme Hit 🥊</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#140b24;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:5}
+.hide{display:none!important}
+#start{background:radial-gradient(circle at 50% 30%,#ff3d7f55,transparent 60%),#140b24}
+h1{font-size:44px;line-height:1;font-weight:900;letter-spacing:-1px;margin-bottom:6px}
+h1 span{color:#ff3d7f}
+.sub{opacity:.8;font-size:15px;margin-bottom:28px}
+.big-emoji{font-size:80px;margin-bottom:10px;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-6deg)}}
+label{font-size:14px;opacity:.85;margin-bottom:8px;display:block}
+input{width:100%;max-width:320px;font-size:20px;padding:14px 16px;border-radius:14px;border:2px solid #ff3d7f;background:#ffffff12;color:#fff;text-align:center;outline:none;user-select:text;-webkit-user-select:text}
+input::placeholder{color:#ffffff70}
+.btn{margin-top:18px;font-size:20px;font-weight:800;padding:15px 34px;border-radius:999px;border:none;background:#ff3d7f;color:#fff;box-shadow:0 6px 0 #a0124a;cursor:pointer}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #a0124a}
+.hint{margin-top:16px;font-size:13px;opacity:.6}
+#inter{background:#140b24ee}
+.card{background:#24133f;border:2px solid #ff3d7f66;border-radius:22px;padding:26px 22px;max-width:360px;width:100%}
+.card h2{font-size:28px;margin-bottom:10px}
+.card p{font-size:16px;line-height:1.5;opacity:.9}
+#hold{background:radial-gradient(circle at 50% 45%,#ff3d7f33,transparent 65%),#140b24}
+#heartBtn{position:relative;width:220px;height:200px;margin:20px 0;touch-action:none;cursor:pointer}
+#heartBtn svg{width:100%;height:100%;filter:drop-shadow(0 0 20px #ff3d7f88);transition:transform .1s}
+#heartBtn.on svg{transform:scale(1.08)}
+#pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;padding-bottom:20px;pointer-events:none}
+#chant{font-size:19px;font-weight:700;min-height:56px;color:#ffd1e0;font-style:italic}
+#final{background:transparent}
+#final .card{border-color:#ff3d7f}
+#final p{font-size:17px;margin-bottom:12px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:4;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="start" class="screen">
+  <div class="big-emoji">🥊</div>
+  <h1>Ex-<span>treme</span> Hit</h1>
+  <p class="sub">Aaj kisi ki dhulai hogi. Officially.</p>
+  <label for="nm">Opponent ka naam?</label>
+  <input id="nm" maxlength="14" placeholder="ex ka naam 😤" autocomplete="off">
+  <button class="btn" id="goBtn">FIGHT 🔔</button>
+  <p class="hint">Sound on rakhna 🔊</p>
+</div>
+
+<div id="inter" class="screen hide"><div class="card"><h2 id="iT"></h2><p id="iP"></p><button class="btn" id="iB">Next ➜</button></div></div>
+
+<div id="hold" class="screen hide">
+  <h2 style="font-size:26px">Last round: heal mode 💖</h2>
+  <p class="sub" style="margin:6px 0 0">Heart ko daba ke rakh. Chhodna mat.</p>
+  <div id="heartBtn">
+    <svg viewBox="0 0 100 90"><defs><clipPath id="hc"><path d="M50 86 C10 60 0 38 6 22 C12 6 34 2 50 20 C66 2 88 6 94 22 C100 38 90 60 50 86Z"/></clipPath></defs>
+    <path d="M50 86 C10 60 0 38 6 22 C12 6 34 2 50 20 C66 2 88 6 94 22 C100 38 90 60 50 86Z" fill="#3a1d55" stroke="#ff3d7f" stroke-width="3"/>
+    <rect id="fill" clip-path="url(#hc)" x="0" y="90" width="100" height="90" fill="#ff3d7f"/></svg>
+    <div id="pct">0%</div>
+  </div>
+  <div id="chant">🪄 hold karo...</div>
+</div>
+
+<div id="final" class="screen hide"><div class="card">
+  <div style="font-size:54px">👑</div>
+  <h2>Healed. Officially.</h2>
+  <p id="fMsg"></p>
+  <p style="opacity:.75;font-size:15px">Ab ek smile de de. Haan wahi wali. 😌</p>
+  <button class="btn" id="againBtn">Phir se dhulai 🥊</button>
+</div></div>
+
+<canvas id="fx"></canvas>
+
+<script>
+"use strict";
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const fxc=document.getElementById('fx'),fx=fxc.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ for(const c of [cv,fxc]){c.width=W*DPR;c.height=H*DPR}
+ ctx.setTransform(DPR,0,0,DPR,0,0);fx.setTransform(DPR,0,0,DPR,0,0);makeCrowd()}
+addEventListener('resize',resize);
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let NAME='Ex';
+const N=s=>s.replace(/\{n\}/g,NAME);
+
+// ---------- sound ----------
+let AC=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function thud(power=1){if(!AC)return;const t=AC.currentTime;
+ const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(160*power,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);
+ g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.22);
+ const len=AC.sampleRate*.08,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const n=AC.createBufferSource(),ng=AC.createGain();n.buffer=b;ng.gain.value=.35*power;n.connect(ng).connect(AC.destination);n.start(t)}
+function beep(f,d=.12,type='square',v=.12){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+function bell(){[0,.25,.5].forEach(d=>setTimeout(()=>beep(1250,.4,'triangle',.18),d*1000))}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+// ---------- text pools (combined → hundreds of lines) ----------
+const POOL={
+ cocky:["Bas itna hi? 😏","Gudgudi ho rahi hai lol","Tu mujhe miss karegi, likh ke le 😎","Main hi best tha, maan le","Ye punch tha ya high-five? 🤭","Meri ex-list mein tu sabse cute thi 😌","Arre aaram se, mera face meri property hai","Mummy kehti hai main heera hoon 💎","Tujhe toh main 2 min mein mana lunga","Gym ka paisa waste kar rahi hai","Main toh friendzone mein bhi king hoon 👑","Lol tu gussa hoti hai toh aur bhi... AAH"],
+ sorry:["Okay okay, sorry! 😟","Arre galti ho gayi yaar","Main badal jaunga, promise 🥺","Mummy ko bataunga main! 😢","Sorry bola na, aur kya chahiye?","Main woh text galti se bhool gaya tha","Woh ladki sirf 'friend' thi... sach mein 😬","Ek coffee pe baat karein? ☕","Aww mat maaro, face pe hi kyu?","Main therapy shuru kar dunga, pakka","Tu right thi, main wrong tha 😔","Thoda dheere, mera ego toot raha hai"],
+ beg:[],
+ cry:["Main pagal tha 😭","Tu meri life ki best cheez thi aur maine gawa di 😭","Main ab roz raat ko roata hoon 😭","Mere dost bhi bolte hain tu better deserve karti thi 😭","Bas ek chance... nahi? theek hai 😭","Main tere bina Maggi bhi nahi bana pata 😭","Mummy bhi teri side hai ab 😭","Mera Spotify sirf sad songs bajata hai 😭","Main teri photos dekh ke 3am pe rota hoon 😭","Tu ab glow kar rahi hai aur main... 😭"],
+ ko:["...maaf... kar... do... 😵","...block... mat... karna... 😵","...main... haara... 😵","...tu jeet gayi... 😵"]
+};
+(function(){const a=["Please","Haath jodta hoon","Bhagwan ke liye","Ek last baar","Pair padta hoon","Kasam se"],
+ b=["maaf kar do","ek chance de do","unblock kar do","mummy ko mat batana","mujhe wapas le lo","story pe mat daalna"],
+ c=["🙏","🥺","😭","🙏🙏","🥹"];for(const x of a)for(const y of b)POOL.beg.push(x+", "+y+" "+pick(c));
+ POOL.beg.push("Main roz momos laaunga 🥟🙏","Hoodie rakh lo, sab rakh lo 🙏","Meri saari PUBG skins tumhari 🙏","Netflix password bhi le lo 🙏","Main tumhare naam ka tattoo bana lunga 🙏");})();
+const HER=(()=>{const a=["Ye le","Aur le","Ek aur","Chal hatt","Nikal","Le beta","Ye tera","Thoka","Dhishoom","Bye bye ego"],b=["!","! 💥","! 🥊","! 😤","! 💅","!! 🔥","! 👋"],o=[];
+ for(const x of a)for(const y of b)o.push(x+y);
+ return o.concat(["Ye red flags ka hisaab 🚩","Ye mere wasted time ka 💅","Ye 'seen' karne ka 👀","Ye 'busy tha' wale excuse ka","Ye uski 'just friend' ka 🙄","Ye 3am wale 'u up?' ka","Ye mere pyaar ka EMI 💸","Ye birthday bhoolne ka 🎂"])})();
+const WEAK=["Itna weak punch? Jaise uske promises 💀","Ye punch tha ya excuse? 🤭","Hilaa bhi nahi 😌","Uski commitment jitna weak 💅","Gudgudi hui bas 🙄"];
+const DOGGO=["Doggo innocent hai 😭","Doggo ko kyu maara?! 🐶","Sorry doggo 🥺"];
+
+// ---------- crowd ----------
+let crowd=[];
+function makeCrowd(){crowd=[];for(let i=0;i<140;i++)crowd.push({x:Math.random(),y:Math.random()*.36,r:R(4,9),c:pick(['#4a2f6e','#5d3a85','#3b2559','#6b4796']),p:Math.random()*6})}
+
+// ---------- shared drawing ----------
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function ell(c,x,y,rx,ry,rot=0){c.beginPath();c.ellipse(x,y,rx,ry,rot,0,Math.PI*2)}
+const SKIN='#f0b98a',SKIN_D='#d4935f',HAIR='#2b1a12';
+// head centered at 0,0, radius ~62 units
+function drawHead(c,mood,dmg,t){
+ // ears
+ c.fillStyle=SKIN_D;ell(c,-60,5,12,18);c.fill();ell(c,60,5,12,18);c.fill();
+ c.fillStyle=SKIN;ell(c,0,0,60,66);c.fill();
+ // bump
+ if(dmg>.75){c.fillStyle='#f2a27a';ell(c,22,-58,16,13);c.fill()}
+ // hair
+ c.fillStyle=HAIR;c.beginPath();c.moveTo(-58,-14);c.quadraticCurveTo(-64,-70,0,-72);c.quadraticCurveTo(64,-70,58,-14);c.quadraticCurveTo(40,-48,10,-40);c.quadraticCurveTo(-30,-52,-58,-14);c.fill();
+ c.beginPath();c.moveTo(-10,-70);c.quadraticCurveTo(10,-96,26,-70);c.fill();
+ // black eye
+ if(dmg>.25){c.fillStyle='#6b3a7a99';ell(c,-22,0,19,16);c.fill()}
+ c.strokeStyle=HAIR;c.lineCap='round';c.lineWidth=5;
+ const eye=(x,open)=>{if(mood==='ko'){c.lineWidth=4;c.beginPath();c.moveTo(x-8,-8);c.lineTo(x+8,8);c.moveTo(x+8,-8);c.lineTo(x-8,8);c.stroke();return}
+  if(mood==='hit'){c.lineWidth=4;c.beginPath();c.moveTo(x-9,-6);c.lineTo(x+3,0);c.lineTo(x-9,6);if(x>0){c.beginPath();c.moveTo(x+9,-6);c.lineTo(x-3,0);c.lineTo(x+9,6)}c.stroke();return}
+  if(mood==='cry'){c.lineWidth=4;c.beginPath();c.arc(x,2,8,Math.PI*1.1,Math.PI*1.9);c.stroke();
+   c.fillStyle='#7cc7ff';const ty=(t*60+x)%40;ell(c,x-4,14+ty,4,7);c.fill();ell(c,x+3,22+(ty+20)%40,3,6);c.fill();return}
+  c.fillStyle='#fff';ell(c,x,0,11,mood==='beg'?13:10);c.fill();c.fillStyle='#1b1b1b';ell(c,x,mood==='beg'?2:1,mood==='beg'?7:5,mood==='beg'?8:6);c.fill();
+  c.fillStyle='#fff';ell(c,x+2,-2,2,2);c.fill();
+  if(mood==='beg'){c.fillStyle='#7cc7ffcc';ell(c,x,12,7,3);c.fill()}};
+ eye(-22);eye(22);
+ // brows
+ c.lineWidth=5;c.beginPath();
+ if(mood==='cocky'){c.moveTo(-32,-18);c.lineTo(-12,-16);c.moveTo(12,-24);c.lineTo(32,-20)}
+ else if(mood==='sorry'||mood==='beg'||mood==='cry'){c.moveTo(-32,-14);c.lineTo(-12,-22);c.moveTo(12,-22);c.lineTo(32,-14)}
+ else{c.moveTo(-32,-18);c.lineTo(-12,-18);c.moveTo(12,-18);c.lineTo(32,-18)}c.stroke();
+ // nose
+ c.fillStyle=dmg>.45?'#e2554f':SKIN_D;ell(c,0,14,dmg>.45?9:7,dmg>.45?8:6);c.fill();
+ // mouth
+ c.lineWidth=4;c.strokeStyle='#5a2316';c.fillStyle='#5a2316';c.beginPath();
+ if(mood==='cocky'){c.moveTo(-14,34);c.quadraticCurveTo(4,42,20,28);c.stroke()}
+ else if(mood==='sorry'){ell(c,0,36,7,8);c.fill()}
+ else if(mood==='beg'){c.moveTo(-16,38);for(let i=0;i<=8;i++)c.lineTo(-16+i*4,38+(i%2?-3:3));c.stroke()}
+ else if(mood==='cry'){ell(c,0,38,16,12);c.fill();c.fillStyle='#ff8fa3';ell(c,0,44,9,5);c.fill()}
+ else if(mood==='hit'){ell(c,0,36,10,13);c.fill()}
+ else if(mood==='ko'){c.moveTo(-14,34);c.lineTo(14,34);c.stroke();c.fillStyle='#ff6f91';ell(c,6,42,7,9);c.fill()}
+ else{c.moveTo(-12,34);c.lineTo(12,34);c.stroke()}
+ // bandage
+ if(dmg>.6){c.save();c.translate(30,-38);c.rotate(.5);c.fillStyle='#f6e0b5';rr(c,-18,-6,36,12,4);c.fill();c.rotate(-1);rr(c,-18,-6,36,12,4);c.fill();c.restore()}
+}
+function glove(c,x,y,r,col,dark,flip=1){
+ c.save();c.translate(x,y);c.scale(flip,1);
+ c.fillStyle='#fff';rr(c,-r*.55,r*.55,r*1.1,r*.75,r*.15);c.fill();
+ c.fillStyle=dark;c.fillRect(-r*.55,r*.75,r*1.1,r*.15);
+ c.fillStyle=col;ell(c,0,0,r,r*.95);c.fill();
+ c.fillStyle=dark;ell(c,-r*.62,r*.25,r*.38,r*.45,-.4);c.fill();
+ c.fillStyle=col;ell(c,-r*.58,r*.2,r*.32,r*.4,-.4);c.fill();
+ c.fillStyle='#ffffff55';ell(c,r*.25,-r*.4,r*.35,r*.2,-.5);c.fill();
+ c.restore()}
+
+// ---------- particles / floaters ----------
+let floats=[],parts=[],shake=0,flash=0,redFlash=0;
+function floatText(txt,x,y,col='#fff',size=22){floats.push({txt,x,y,col,size,life:1.6,max:1.6})}
+function burst(x,y,n=14,cols=['#ffe14d','#fff','#ff3d7f']){for(let i=0;i<n;i++){const a=R(0,Math.PI*2),v=R(120,380);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.3,.6),c:pick(cols),r:R(3,7)})}}
+function drawFloats(dt){
+ for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.c;ell(ctx,p.x,p.y,p.r,p.r);ctx.fill()}
+ parts=parts.filter(p=>p.life>0);ctx.globalAlpha=1;
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const f of floats){f.life-=dt;f.y-=45*dt;const a=Math.min(1,f.life/.5),sc=1+Math.max(0,(f.life-f.max+.15))*3;
+  ctx.globalAlpha=a;ctx.font=`900 ${f.size*sc}px system-ui,sans-serif`;ctx.lineWidth=5;ctx.strokeStyle='#140b24';ctx.strokeText(f.txt,f.x,f.y);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y)}
+ floats=floats.filter(f=>f.life>0);ctx.globalAlpha=1}
+function wrap(c,text,maxW){const words=text.split(' '),lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(c.measureText(t).width>maxW&&l){lines.push(l);l=w}else l=t}if(l)lines.push(l);return lines}
+
+// ================= BOXING =================
+let mode='none',last=0,T=0;
+const B={};
+function startBoxing(){
+ Object.assign(B,{hp:100,shown:100,state:'idle',stT:0,next:R(2.5,4),hitT:0,hitDir:1,bubble:'',bubT:0,
+  gl:{t:-1,side:0},combo:0,chappal:null,ko:0,koDone:false,hits:0,intro:2.2});
+ floats=[];parts=[];mode='box';bell();
+ B.bubble=N("Tu? Mujhe maaregi? 😂");B.bubT=2.5}
+function phase(){const h=B.hp;return h<=0?'ko':h<18?'cry':h<45?'beg':h<75?'sorry':'cocky'}
+function say(){const ph=phase();B.bubble=pick(POOL[ph]);B.bubT=2.2}
+function punch(x){
+ if(B.ko||B.intro>0)return;
+ const side=x<W/2?-1:1;
+ if(B.combo>=8){throwChappal();return}
+ if(B.gl.t>=0&&B.gl.t<.55)return;
+ B.gl={t:0,side};buzz(15);
+ setTimeout(()=>impact(side),90)}
+function headPos(){const s=sc(),kneel=(phase()==='cry'?70:0)*s;return{x:W/2+sway(),y:baseY()+(-250*s)+kneel}}
+function impact(side,special){
+ if(B.ko)return;
+ const hp=headPos();let dmg=R(2.8,3.8),txtCol='#fff';
+ if(special){dmg=13}
+ else if(B.state==='guard'){dmg=.8;floatText(pick(["Guard ke peeche chhupa hai 🐔","Darpok! 🐔","Haath hata 😤"]),W/2,hp.y-110*sc(),'#ffd166',20);thud(.5);B.combo=0;B.hp=Math.max(0,B.hp-dmg);return}
+ else if(B.state==='windup'){dmg*=2.2;floatText("COUNTER! 🔥",W/2,hp.y-130*sc(),'#ffe14d',34);B.state='idle';B.next=R(2,3.5);buzz([30,30,30])}
+ B.hp=Math.max(0,B.hp-dmg);B.hits++;B.combo++;
+ B.hitT=.25;B.hitDir=-side;shake=special?22:9;flash=.12;thud(special?1.4:1);
+ burst(hp.x+side*20,hp.y,special?30:14);
+ if(Math.random()<.45&&!special)floatText(pick(HER),R(W*.25,W*.75),hp.y+R(80,150)*sc(),'#ff9cc2',20);
+ if(B.combo===8)floatText("CHAPPAL READY 🩴 tap!",W/2,H*.78,'#7cf29a',24);
+ if(B.hp<=0){B.ko=.001;B.bubble=pick(POOL.ko);B.bubT=99;bell();setTimeout(()=>floatText("K.O.!! 👑",W/2,H*.3,'#ffe14d',64),300);buzz([60,40,120]);
+  setTimeout(()=>inter("K.O. 👑",N(`${NAME} ka ego officially hospital mein hai. ${B.hits} punches mein khatam. Ab round 2: usko ghar se nikalte hain... matlab holes se. 🔨`),startWhack),3200)}
+ else say()}
+function throwChappal(){B.combo=0;B.chappal={t:0,x0:W/2,y0:H+40};floatText("🩴 CHAPPAL SHOT!",W/2,H*.7,'#7cf29a',28);beep(500,.3,'sawtooth',.08)}
+const sc=()=>Math.min(W/420,H/780);
+const baseY=()=>H*.7;
+const sway=()=>B.ko?0:Math.sin(T*2.2)*(phase()==='cocky'?14:phase()==='sorry'?9:4)*sc();
+
+function drawRing(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1d1035');g.addColorStop(.5,'#2a1650');g.addColorStop(1,'#120a22');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(const p of crowd){ctx.fillStyle=p.c;const bob=Math.sin(T*4+p.p)*2;ell(ctx,p.x*W,H*.08+p.y*H+bob,p.r*sc()*1.4,p.r*sc()*1.6);ctx.fill();if(Math.random()<.003){ctx.fillStyle='#fff';ell(ctx,p.x*W,H*.08+p.y*H,3,3);ctx.fill()}}
+ // spotlights
+ ctx.fillStyle='#ffffff0d';for(const x of [.2,.8]){ctx.beginPath();ctx.moveTo(W*x,0);ctx.lineTo(W*.5-W*.3,H*.8);ctx.lineTo(W*.5+W*.3,H*.8);ctx.fill()}
+ // floor
+ ctx.fillStyle='#3b5a9a';ctx.beginPath();ctx.moveTo(0,H*.62);ctx.lineTo(W,H*.62);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ ctx.fillStyle='#ffffff10';ell(ctx,W/2,H*.72,W*.45,H*.06);ctx.fill();
+ // posts + back ropes
+ ctx.fillStyle='#d9d9e8';ctx.fillRect(W*.06,H*.4,10,H*.24);ctx.fillRect(W*.94-10,H*.4,10,H*.24);
+ [['#ff3d7f',.44],['#fff',.51],['#4aa3ff',.58]].forEach(([col,y])=>{ctx.strokeStyle=col;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W*.06,H*y);ctx.lineTo(W*.94,H*y);ctx.stroke()})}
+
+function drawOpp(dt){
+ const s=sc(),ph=phase();let mood=ph;
+ if(B.hitT>0&&!B.ko)mood='hit';
+ const kneel=(ph==='cry'?70:0);
+ ctx.save();ctx.translate(W/2+sway(),baseY());ctx.scale(s,s);
+ if(B.ko){const k=Math.min(1,B.ko/.8);ctx.translate(0,k*120);ctx.rotate(-k*.35);ctx.scale(1,1-k*.25)}
+ // legs
+ ctx.fillStyle=SKIN_D;
+ if(kneel){ctx.fillStyle='#c0392b';rr(ctx,-75,50,150,50,20);ctx.fill()}
+ else{ctx.fillRect(-60,40,42,300);ctx.fillRect(18,40,42,300)}
+ ctx.translate(0,kneel);
+ // shorts
+ ctx.fillStyle='#c0392b';rr(ctx,-78,-10,156,70,14);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-78,-10,156,10);
+ ctx.fillStyle='#fff';ctx.font='900 22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(NAME.toUpperCase().slice(0,10),0,30);
+ // torso
+ ctx.fillStyle=SKIN;rr(ctx,-80,-185,160,180,40);ctx.fill();
+ ctx.strokeStyle=SKIN_D;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-30,-130);ctx.quadraticCurveTo(-10,-120,-2,-130);ctx.moveTo(30,-130);ctx.quadraticCurveTo(10,-120,2,-130);ctx.stroke();
+ ell(ctx,0,-70,4,5);ctx.fillStyle=SKIN_D;ctx.fill();
+ // head
+ const hd=B.hitT>0?B.hitT/.25:0;
+ ctx.save();ctx.translate(B.hitDir*30*hd,-250-10*hd);ctx.rotate(B.hitDir*.25*hd);
+ ctx.fillStyle=SKIN;ctx.fillRect(-22,40,44,40);
+ drawHead(ctx,mood,1-B.hp/100,T);
+ if(B.hitT>0){ctx.globalAlpha=hd*.5;ctx.fillStyle='#fff';ell(ctx,0,0,62,68);ctx.fill();ctx.globalAlpha=1}
+ if(B.ko){for(let i=0;i<4;i++){const a=T*3+i*Math.PI/2;ctx.font='26px serif';ctx.fillText('⭐',Math.cos(a)*55,-80+Math.sin(a)*14)}}
+ ctx.restore();
+ // arms + gloves
+ const BL='#2f6fe0',BD='#1c45a0';
+ let L=[-85,-200],Rg=[85,-200],rs=36;
+ if(B.state==='guard'){L=[-30,-255];Rg=[30,-255]}
+ if(B.state==='windup'){L=[-35,-245];Rg=[110+Math.sin(T*50)*4,-160]}
+ if(ph==='beg'||ph==='cry'){const bob=Math.sin(T*8)*5;L=[-24,-150+bob];Rg=[24,-150+bob]}
+ if(B.ko){L=[-140,-120];Rg=[140,-120]}
+ ctx.strokeStyle=SKIN;ctx.lineWidth=34;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-70,-170);ctx.lineTo(L[0],L[1]+10);ctx.moveTo(70,-170);ctx.lineTo(Rg[0],Rg[1]+10);ctx.stroke();
+ const drawG=()=>{glove(ctx,L[0],L[1],rs,BL,BD,1);glove(ctx,Rg[0],Rg[1],rs,BL,BD,-1)};
+ drawG();
+ ctx.restore();
+ if(B.state==='windup'){ctx.font=`900 ${60*s}px system-ui`;ctx.fillStyle='#ffe14d';ctx.textAlign='center';ctx.fillText('!',W/2+110*s,baseY()-330*s+Math.sin(T*20)*4)}
+}
+function drawBubble(dt){
+ if(B.bubT<=0||!B.bubble)return;B.bubT-=dt;
+ const hp=headPos(),s=sc();ctx.font=`700 ${Math.max(15,17*s)}px system-ui,sans-serif`;
+ const lines=wrap(ctx,B.bubble,Math.min(W*.8,300)),lh=22*Math.max(1,s),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+28,h=lines.length*lh+20;
+ let x=W/2-w/2,y=Math.max(112,hp.y-80*s-h-30);
+ ctx.globalAlpha=Math.min(1,B.bubT*3);ctx.fillStyle='#fff';rr(ctx,x,y,w,h,14);ctx.fill();
+ ctx.beginPath();ctx.moveTo(W/2-10,y+h-1);ctx.lineTo(W/2+12,y+h-1);ctx.lineTo(W/2+2,y+h+16);ctx.fill();
+ ctx.fillStyle='#24133f';ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((l,i)=>ctx.fillText(l,W/2,y+10+lh/2+i*lh));ctx.globalAlpha=1}
+function drawHUD(){
+ const bw=Math.min(W-40,360),x=(W-bw)/2,y=18;
+ B.shown+=(B.hp-B.shown)*.08;
+ ctx.fillStyle='#00000066';rr(ctx,x,y,bw,20,10);ctx.fill();
+ ctx.fillStyle='#ffd166';rr(ctx,x,y,bw*B.shown/100,20,10);ctx.fill();
+ ctx.fillStyle='#ff3d7f';if(B.hp>0){rr(ctx,x,y,bw*B.hp/100,20,10);ctx.fill()}
+ ctx.font='800 13px system-ui';ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(N(`${NAME} ka ego`),x+4,y+26);
+ ctx.textAlign='right';const lab={cocky:'😏 Overconfident',sorry:'😟 Sorry mode',beg:'🙏 Begging',cry:'😭 Rona-dhona',ko:'😵 K.O.'};ctx.fillText(lab[phase()],x+bw-4,y+26);
+ // combo
+ const cw=Math.min(W*.5,200),cx=(W-cw)/2,cy=76;ctx.fillStyle='#00000066';rr(ctx,cx,cy,cw,10,5);ctx.fill();
+ ctx.fillStyle=B.combo>=8?'#7cf29a':'#ff9cc2';rr(ctx,cx,cy,cw*Math.min(1,B.combo/8),10,5);ctx.fill();
+ ctx.textAlign='center';ctx.textBaseline='top';ctx.font='700 12px system-ui';ctx.fillStyle='#fff';ctx.fillText(B.combo>=8?'🩴 CHAPPAL READY — TAP!':'🩴 chappal meter',W/2,cy+14)}
+function drawMyGloves(dt){
+ const r=Math.min(W*.2,95);
+ for(const side of [-1,1]){
+  let x=W/2+side*W*.3,y=H-r*.55,s=1,rot=side*-.25;
+  if(B.gl.t>=0&&B.gl.side===side){const t=B.gl.t,k=t<.35?t/.35:Math.max(0,1-(t-.35)/.35),e=1-Math.pow(1-k,3),hp=headPos();
+   x+= (hp.x+side*10-x)*e;y+=(hp.y+20-y)*e;s=1-.5*e;rot*=1-e}
+  else{y+=Math.sin(T*5+side)*4}
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);glove(ctx,0,0,r*s,'#ff3d7f','#b8124e',side);ctx.restore()}
+ if(B.gl.t>=0){B.gl.t+=dt*1.6;if(B.gl.t>.7)B.gl.t=-1}
+ if(B.chappal){const c=B.chappal;c.t+=dt*2.2;const hp=headPos(),k=Math.min(1,c.t),x=c.x0+(hp.x-c.x0)*k,y=c.y0+(hp.y-c.y0)*k-Math.sin(k*Math.PI)*120;
+  ctx.save();ctx.translate(x,y);ctx.rotate(c.t*14);ctx.font=`${90-40*k}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🩴',0,0);ctx.restore();
+  if(c.t>=1){B.chappal=null;impact(1,true);floatText(pick(["Mummy-approved shot 🩴","Desi weapon unlocked 🩴","Seedha dil pe 🩴"]),W/2,H*.4,'#7cf29a',24)}}}
+function updateOpp(dt){
+ if(B.intro>0){B.intro-=dt;if(B.intro<=0)floatText("FIGHT! 🔔",W/2,H*.4,'#ffe14d',54)}
+ if(B.hitT>0)B.hitT-=dt;
+ if(B.ko){B.ko+=dt;return}
+ const ph=phase();
+ if(ph!=='cocky'&&ph!=='sorry'){B.state='idle';return}
+ B.stT+=dt;
+ if(B.state==='idle'&&B.stT>B.next&&B.intro<=0){B.stT=0;B.state=(ph==='cocky'&&Math.random()<.45)?'guard':'windup';if(B.state==='windup')beep(300,.15,'sawtooth',.06)}
+ else if(B.state==='guard'&&B.stT>1.4){B.state='idle';B.stT=0;B.next=R(2,4)}
+ else if(B.state==='windup'&&B.stT>1.0){B.state='idle';B.stT=0;B.next=R(2.5,4.5);shake=6;redFlash=.3;thud(.6);
+  B.bubble=pick(["Le! 😤","Ye mera revenge 😤","Hehe 😏"]);B.bubT=1.2;setTimeout(()=>floatText(pick(WEAK),W/2,H*.62,'#ff9cc2',19),250)}}
+
+// ================= WHACK =================
+const Wk={};
+function startWhack(){mode='whack';floats=[];parts=[];Object.assign(Wk,{time:25,score:0,holes:[],spawn:.6,hammer:null});
+ for(let r=0;r<3;r++)for(let c=0;c<3;c++)Wk.holes.push({c,r,item:null});floatText(N("Thok do {n} ko! 🔨"),W/2,H*.2,'#ffe14d',28)}
+function holeXY(h){const gw=Math.min(W*.92,420),cw=gw/3,top=H*.28,ch=Math.min((H*.62)/3,cw*1.15);return{x:(W-gw)/2+cw*(h.c+.5),y:top+ch*(h.r+.75),rx:cw*.38,u:Math.min(cw,ch)/150}}
+function whackUpdate(dt){
+ Wk.time-=dt;if(Wk.time<=0&&mode==='whack'){mode='done';setTimeout(()=>inter("Round 2 done 🔨",N(`${Wk.score} baar ${NAME} ko thoka. Bhai ka sar ab Google Maps pe dikhta hai. Ab last round... thoda healing. 💖`),startHold),300);return}
+ Wk.spawn-=dt;if(Wk.spawn<=0){Wk.spawn=R(.35,.7)*(.6+Wk.time/50);const free=Wk.holes.filter(h=>!h.item);if(free.length){const h=pick(free);const r=Math.random();
+  h.item={type:r<.72?'ex':r<.88?'flag':'dog',t:0,life:R(.8,1.2)*(.7+Wk.time/80),hit:0,mood:pick(['cocky','sorry','beg'])}}}
+ for(const h of Wk.holes){const it=h.item;if(!it)continue;it.t+=dt;if(it.hit)it.hit+=dt;if(it.t>it.life||it.hit>.35)h.item=null}}
+function whackDraw(dt){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7ec8ff');g.addColorStop(.25,'#bfe6ff');g.addColorStop(.26,'#5cb85c');g.addColorStop(1,'#2f7d32');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#fff';ctx.font='800 20px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('🔨 '+Wk.score,16,16);ctx.textAlign='right';ctx.fillText('⏱ '+Math.max(0,Math.ceil(Wk.time)),W-16,16);
+ ctx.textAlign='center';ctx.font='700 14px system-ui';ctx.fillStyle='#24433a';ctx.fillText(N("Ex = +1   🚩 = +2   🐶 = mat maarna!"),W/2,52);
+ for(const h of Wk.holes){const p=holeXY(h),u=p.u;
+  ctx.fillStyle='#3e2a1a';ell(ctx,p.x,p.y,p.rx,p.rx*.32);ctx.fill();
+  const it=h.item;
+  if(it){const up=Math.min(1,it.t/.15,(it.life-it.t)/.15),rise=Math.max(0,up)*95*u;
+   ctx.save();ctx.beginPath();ctx.rect(p.x-p.rx*1.6,p.y-220*u,p.rx*3.2,220*u);ctx.clip();
+   ctx.translate(p.x,p.y+40*u-rise);
+   if(it.type==='ex'){ctx.save();ctx.scale(u*.62,u*.62*(it.hit?.8:1));drawHead(ctx,it.hit?'hit':it.mood,it.hit?.5:.2,T);ctx.restore();
+    ctx.fillStyle='#24133f';rr(ctx,-34*u,-62*u,68*u,18*u,5);ctx.fill();ctx.fillStyle='#fff';ctx.font=`800 ${12*u}px system-ui`;ctx.textBaseline='middle';ctx.fillText(NAME.slice(0,9),0,-53*u)}
+   else if(it.type==='flag'){ctx.strokeStyle='#6b4b2a';ctx.lineWidth=6*u;ctx.beginPath();ctx.moveTo(-10*u,40*u);ctx.lineTo(-10*u,-50*u);ctx.stroke();ctx.fillStyle='#e8312f';ctx.beginPath();ctx.moveTo(-10*u,-50*u);ctx.quadraticCurveTo(25*u,-55*u,45*u,-35*u);ctx.quadraticCurveTo(20*u,-25*u,-10*u,-15*u);ctx.fill()}
+   else{ctx.fillStyle='#c98b4f';ell(ctx,0,0,38*u,34*u);ctx.fill();ctx.fillStyle='#8a5a2e';ell(ctx,-34*u,-4*u,12*u,26*u,.3);ctx.fill();ell(ctx,34*u,-4*u,12*u,26*u,-.3);ctx.fill();
+    ctx.fillStyle='#1b1b1b';ell(ctx,-13*u,-6*u,5*u,6*u);ctx.fill();ell(ctx,13*u,-6*u,5*u,6*u);ctx.fill();ell(ctx,0,9*u,8*u,6*u);ctx.fill();ctx.fillStyle='#ff8fa3';ell(ctx,0,22*u,6*u,8*u);ctx.fill()}
+   ctx.restore()}
+  ctx.fillStyle='#2f7d32';ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx*1.05,p.rx*.34,0,0,Math.PI);ctx.fill();
+  ctx.fillStyle='#5a3d22';ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.rx*.3,0,0,Math.PI);ctx.fill()}
+ if(Wk.hammer){const hm=Wk.hammer;hm.t+=dt;const a=hm.t<.08?-1+hm.t/.08*1.6:.6;ctx.save();ctx.translate(hm.x+40,hm.y-10);ctx.rotate(a);ctx.fillStyle='#8a5a2e';ctx.fillRect(-5,-10,10,80);ctx.fillStyle='#ff3d7f';rr(ctx,-32,-30,64,34,8);ctx.fill();ctx.restore();if(hm.t>.25)Wk.hammer=null}}
+function whackTap(x,y){
+ Wk.hammer={x,y,t:0};let best=null,bd=1e9;
+ for(const h of Wk.holes){if(!h.item||h.item.hit)continue;const p=holeXY(h),d=Math.hypot(x-p.x,y-(p.y-55*p.u));if(d<p.rx*1.3&&d<bd){bd=d;best=h}}
+ if(!best)return;const it=best.item,p=holeXY(best);it.hit=.001;
+ if(it.type==='dog'){Wk.score=Math.max(0,Wk.score-1);floatText(pick(DOGGO),p.x,p.y-100*p.u,'#fff',18);beep(220,.2,'triangle',.15);buzz(80)}
+ else{const pts=it.type==='flag'?2:1;Wk.score+=pts;thud(.8);buzz(20);burst(p.x,p.y-60*p.u,10);
+  floatText(it.type==='flag'?"+2 🚩 red flag gone":"+1 "+pick(["Bonk!","Thak!","Andar ja!","Bye!","Chup!","Nikal!","💅"]),p.x,p.y-110*p.u,it.type==='flag'?'#ffe14d':'#fff',18)}}
+
+// ================= FLOW =================
+function show(id){for(const s of ['start','inter','hold','final'])$(s).classList.toggle('hide',s!==id)}
+function inter(t,p,next){$('iT').textContent=t;$('iP').textContent=p;show('inter');$('iB').onclick=()=>{audio();show(null);next()}}
+$('goBtn').onclick=()=>{audio();const v=$('nm').value.trim();NAME=v||'Ex';$('nm').blur();show(null);
+ inter("Round 1: Boxing 🥊",N(`Tu ring mein hai. Saamne ${NAME}. Left/right side tap = punch. Jab woh "!" dikhaye tab maar = COUNTER 🔥. Combo bhara toh chappal 🩴.`),startBoxing)};
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')$('goBtn').click()});
+
+cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(mode==='box')punch(e.clientX);else if(mode==='whack')whackTap(e.clientX,e.clientY)});
+
+// ---------- hold to heal ----------
+const CHANT=["🪄 Chhoo mantar, ex gaya bahar","✨ Toota dil, ab ban ja steel","💅 Jo gaya, woh loss uska","🌸 Ab sirf glow-up ka intezaar","🥟 Momos > Men","👑 Queen mode: loading...","🔥 Naya saal, naya baal, naya vibe","🫶 Tu khud mein hi full package hai"];
+let hold={p:0,on:false,done:false,ci:0,ct:0};
+function startHold(){mode='hold';hold={p:0,on:false,done:false,ci:0,ct:0};$('fill').setAttribute('y',90);$('pct').textContent='0%';$('chant').textContent='🪄 hold karo...';show('hold')}
+const hb=$('heartBtn');
+hb.addEventListener('pointerdown',e=>{e.preventDefault();audio();hold.on=true;hb.classList.add('on')});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>hb.addEventListener(ev,()=>{hold.on=false;hb.classList.remove('on')}));
+function holdUpdate(dt){if(hold.done)return;
+ if(hold.on){hold.p=Math.min(1,hold.p+dt/4.5);hold.ct+=dt;if(hold.ct>.9){hold.ct=0;$('chant').textContent=CHANT[hold.ci++%CHANT.length];beep(400+hold.p*600,.1,'sine',.1)}if(Math.random()<.3)buzz(8)}
+ else hold.p=Math.max(0,hold.p-dt/8);
+ $('fill').setAttribute('y',90-90*hold.p);$('pct').textContent=Math.round(hold.p*100)+'%';
+ if(hold.p>=1){hold.done=true;finish()}}
+function finish(){bell();confetti(220);
+ $('fMsg').textContent=N(`Sun. ${NAME} aaya, kuch sikha ke gaya, aur chala gaya. Tu wahi hai — funny, pyaari, thodi pagal, aur ${NAME} ki league se bahut upar. Jo tera worth nahi samjha, uska loss hai, tera nahi. 💖`);
+ setTimeout(()=>show('final'),600)}
+$('againBtn').onclick=()=>{confettiParts=[];show('start');mode='none'};
+
+// ---------- confetti ----------
+let confettiParts=[];
+function confetti(n){for(let i=0;i<n;i++)confettiParts.push({x:R(0,W),y:R(-H,0),vx:R(-40,40),vy:R(120,320),r:R(0,6),vr:R(-6,6),w:R(6,12),h:R(10,18),c:pick(['#ff3d7f','#ffe14d','#7cf29a','#4aa3ff','#c77dff','#fff'])})}
+function drawConfetti(dt){fx.clearRect(0,0,W,H);for(const p of confettiParts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;if(p.y>H+20){p.y=-20;p.x=R(0,W)}
+ fx.save();fx.translate(p.x,p.y);fx.rotate(p.r);fx.fillStyle=p.c;fx.fillRect(-p.w/2,-p.h/2,p.w,p.h);fx.restore()}}
+
+// ---------- loop ----------
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;
+ ctx.save();
+ if(shake>0){ctx.translate(R(-shake,shake),R(-shake,shake));shake*=.85;if(shake<.5)shake=0}
+ if(mode==='box'||(mode==='done'&&B.ko&&!Wk.holes)){updateOpp(dt);drawRing();drawOpp(dt);drawBubble(dt);drawMyGloves(dt);drawFloats(dt);drawHUD()}
+ else if(mode==='whack'||mode==='done'){whackUpdate(dt);whackDraw(dt);drawFloats(dt)}
+ else{ctx.fillStyle='#140b24';ctx.fillRect(0,0,W,H)}
+ ctx.restore();
+ if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash*2})`;ctx.fillRect(0,0,W,H);flash-=dt}
+ if(redFlash>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,0,60,0)');g.addColorStop(1,`rgba(255,0,60,${redFlash})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);redFlash-=dt}
+ if(mode==='hold')holdUpdate(dt);
+ if(confettiParts.length)drawConfetti(dt);
+ requestAnimationFrame(loop)}
+resize();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
