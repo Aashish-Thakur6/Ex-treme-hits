@@ -12,3 +12,8 @@ All art is now from CC0 (public domain) sources, so it is free to use and share:
 - Arena: drawn for this game, with a crowd made from Kenney Character Pack silhouettes.
 
 Attribution isn't required for CC0, but thank you Kenney!
+
+## Version 2.1 — gameplay
+- The ex now **dodges**: he leans left or right (arrow shows the side). Hit the side he leans into for a 1.5× "READ HIM!" punch; the other side whiffs and resets your combo.
+- He guards, dodges and winds up in the "sorry" phase too, not just when cocky.
+- Whack round is faster, with more doggo decoys.

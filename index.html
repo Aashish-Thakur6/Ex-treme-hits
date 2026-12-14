@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="version" content="2.0">
+<meta name="version" content="2.1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Ex-treme Hit 🥊</title>
@@ -79,7 +79,7 @@ input::placeholder{color:#ffffff70}
   <button class="btn" id="toForge">Full game ▶</button>
   <button class="btn ghost" id="toQuiz" style="font-size:16px">🧪 Sirf Ex-pose Quiz</button>
   <p class="hint">Sound on rakhna 🔊</p>
-  <p class="hint" style="opacity:.55;font-size:11px;margin-top:6px">v2 · Art: Kenney.nl (CC0, public domain)</p>
+  <p class="hint" style="opacity:.55;font-size:11px;margin-top:6px">v2.1 · Art: Kenney.nl (CC0, public domain)</p>
 </div>
 
 <div id="forge" class="screen hide">
@@ -333,7 +333,7 @@ function startBoxing(){Object.assign(B,{hp:100,shown:100,state:'idle',stT:0,next
 function phase(){const h=B.hp;return h<=0?'ko':h<18?'cry':h<45?'beg':h<75?'sorry':'cocky'}
 function say(){B.bubble=pick(POOL[phase()]);B.bubT=2.2}
 const bodyH=()=>Math.min(H*.6,W*1.45);
-const neckX=()=>W/2+(B.ko?0:Math.sin(T*2.2)*(phase()==='cocky'?14:phase()==='sorry'?9:4)*(W/420));
+const neckX=()=>W/2+(B.dx||0)+(B.ko?0:Math.sin(T*2.2)*(phase()==='cocky'?14:phase()==='sorry'?9:4)*(W/420));
 const neckY=()=>H*.37;
 let headInfo={headY:0,hs:1};
 function punch(x,up){
@@ -348,6 +348,8 @@ function impact(side,special,up){
  const hx=neckX(),hy=headInfo.headY;let dmg=R(2.6,3.6)*(up?1.6:1);
  if(special)dmg=13;
  else if(B.state==='guard'&&!up){floatText(pick(["Guard ke peeche chhupa hai 🐔","Darpok! 🐔","Haath hata 😤","UPPERCUT maar! ⬆️"]),W/2,hy-90,'#ffd166',18);thud(.5);B.combo=0;B.hp=Math.max(0,B.hp-.8);B.gl.t=.5;return}
+ else if(B.state==='dodge'){if(side!==B.dodge){floatText(pick(["Miss! Ducked 😏","Hawa mein maara 💨","Slippery! Read the lean ↔️"]),W/2,hy-90,'#ffd166',18);whoosh();B.combo=0;B.gl.t=.5;return}
+  dmg*=1.5;floatText("READ HIM! ↔️",W/2,hy-120,'#7cf29a',20,true);B.state='idle';B.stT=0;B.next=R(1.6,3)}
  else if(B.state==='windup'){dmg*=2.2;floatText("COUNTER!",W/2,hy-120,'#ffe14d',22,true);B.state='idle';B.next=R(2,3.5);buzz([30,30,30]);crowd(.35)}
  if(up&&!special)floatText("UPPERCUT!",W/2,hy-150,'#7cc7ff',18,true);
  B.hp=Math.max(0,B.hp-dmg);B.hits++;B.combo++;
@@ -376,7 +378,7 @@ function drawHUD(){const bw=Math.min(W-36,360),x=(W-bw)/2,y=20,seg=20,sw=bw/seg;
  const cw=Math.min(W*.5,200),cx=(W-cw)/2,cy=64;ctx.fillStyle='#000a';ctx.fillRect(cx-3,cy-3,cw+6,14);
  const segs=8;for(let i=0;i<segs;i++){ctx.fillStyle=i<B.combo?(B.combo>=8?'#7cf29a':'#ff9cc2'):'#3a2450';ctx.fillRect(cx+i*cw/segs+1,cy,cw/segs-2,8)}
  ctx.textAlign='center';ctx.font=`8px ${PX}`;ctx.fillStyle='#fff';ctx.fillText(B.combo>=8?'🩴 CHAPPAL READY - TAP!':'🩴 CHAPPAL METER',W/2,cy+14);
- if(B.intro>1.4){ctx.font=`9px ${PX}`;ctx.fillText('TAP = JAB   SWIPE UP = UPPERCUT',W/2,H*.56)}
+ if(B.intro>1.4){ctx.font=`9px ${PX}`;ctx.fillText('TAP = JAB  SWIPE UP = UPPERCUT  HIT THE SIDE HE LEANS',W/2,H*.56)}
  if(B.count>0){ctx.font=`${Math.min(110,W*.28)}px ${PX}`;ctx.lineWidth=10;ctx.strokeStyle='#120a20';ctx.textBaseline='middle';const s=String(Math.min(10,B.count));ctx.strokeText(s,W/2,H*.47);ctx.fillStyle='#ffe14d';ctx.fillText(s,W/2,H*.47)}}
 function drawMyGloves(dt){
  const im=IMG.glove_me,gw=Math.min(W*.4,200),gh=gw*im.height/im.width;
@@ -395,9 +397,12 @@ function drawMyGloves(dt){
 function updateOpp(dt){
  if(B.intro>0){B.intro-=dt;if(B.intro<=0)floatText("FIGHT!",W/2,H*.4,'#ffe14d',36,true)}
  if(B.hitT>0)B.hitT-=dt;if(B.ko){B.ko+=dt;return}
+ B.dx=(B.dx||0)+((B.state==='dodge'&&!B.ko?B.dodge*W*.17:0)-(B.dx||0))*Math.min(1,dt*12);
  const ph=phase();if(ph!=='cocky'&&ph!=='sorry'){B.state='idle';return}
  if(B.intro<=0)B.stT+=dt;
- if(B.state==='idle'&&B.stT>B.next&&B.intro<=0){B.stT=0;B.state=(ph==='cocky'&&Math.random()<.45)?'guard':'windup';if(B.state==='windup')beep(300,.15,'sawtooth',.06)}
+ if(B.state==='idle'&&B.stT>B.next&&B.intro<=0){B.stT=0;const r=Math.random();B.state=ph==='cocky'?(r<.32?'guard':r<.62?'dodge':'windup'):(r<.2?'guard':r<.55?'dodge':'windup');
+  if(B.state==='windup')beep(300,.15,'sawtooth',.06);if(B.state==='dodge'){B.dodge=Math.random()<.5?-1:1;whoosh()}}
+ else if(B.state==='dodge'&&B.stT>.85){B.state='idle';B.stT=0;B.next=R(1.4,3.2)}
  else if(B.state==='guard'&&B.stT>1.5){B.state='idle';B.stT=0;B.next=R(2,4)}
  else if(B.state==='windup'&&B.stT>1.0){B.state='idle';B.stT=0;B.next=R(2.5,4.5);shake=7;redFlash=.35;thud(.6);B.cam=-30;
   B.bubble=pick(["Le! 😤","Ye mera revenge 😤","Hehe 😏"]);B.bubT=1.2;setTimeout(()=>floatText(pick(WEAK),W/2,H*.6,'#ff9cc2',17),250)}
@@ -406,6 +411,7 @@ function boxFrame(dt,gdt){
  updateOpp(gdt);drawRing();
  const ph=phase();let mood=ph;if(B.hitT>0&&!B.ko)mood='hit';
  headInfo=drawOpponent(ctx,neckX(),neckY(),bodyH(),{phase:ph,mood,dmg:1-B.hp/100,t:T,state:B.state,hitT:B.hitT,hitDir:B.hitDir,upper:B.upper,ko:B.ko});
+ if(B.state==='dodge'){ctx.font=`${44}px ${PX}`;ctx.fillStyle='#7cf29a';ctx.textAlign='center';ctx.fillText(B.dodge<0?'◀':'▶',W/2+B.dodge*W*.36,H*.5)}
  if(B.state==='windup'){ctx.font=`${36}px ${PX}`;ctx.fillStyle='#ffe14d';ctx.textAlign='center';ctx.fillText('!',W/2+bodyH()*.25,headInfo.headY-headInfo.hs*60+Math.sin(T*20)*4)}
  drawBubble(dt);drawMyGloves(gdt);drawFloats(dt);
  // vignette
@@ -419,7 +425,7 @@ function startWhack(){mode='whack';floats=[];parts=[];Object.assign(Wk,{time:25,
 function holeXY(h){const gw=Math.min(W*.92,420),cw=gw/3,top=H*.28,ch=Math.min((H*.62)/3,cw*1.15);return{x:(W-gw)/2+cw*(h.c+.5),y:top+ch*(h.r+.75),rx:cw*.38,u:Math.min(cw,ch)/150}}
 function whackUpdate(dt){
  Wk.time-=dt;if(Wk.time<=0&&mode==='whack'){mode='done';setTimeout(()=>inter("ROUND 2 DONE 🔨",N(`${Wk.score} baar ${NAME} ko thoka. Bhai ka sar ab Google Maps pe dikhta hai. Ab round 3: science lab mein ${NAME} ka asli roop dhoondhte hain. 🧪`),startQuiz),300);return}
- Wk.spawn-=dt;if(Wk.spawn<=0){Wk.spawn=R(.35,.7)*(.6+Wk.time/50);const free=Wk.holes.filter(h=>!h.item);if(free.length){const h=pick(free),r=Math.random();h.item={type:r<.72?'ex':r<.88?'flag':'dog',t:0,life:R(.8,1.2)*(.7+Wk.time/80),hit:0,mood:pick(['cocky','sorry','beg'])}}}
+ Wk.spawn-=dt;if(Wk.spawn<=0){Wk.spawn=R(.3,.6)*(.55+Wk.time/50);const free=Wk.holes.filter(h=>!h.item);if(free.length){const h=pick(free),r=Math.random();h.item={type:r<.68?'ex':r<.83?'flag':'dog',t:0,life:R(.68,1.05)*(.65+Wk.time/80),hit:0,mood:pick(['cocky','sorry','beg'])}}}
  for(const h of Wk.holes){const it=h.item;if(!it)continue;it.t+=dt;if(it.hit)it.hit+=dt;if(it.t>it.life||it.hit>.35)h.item=null}}
 function whackDraw(dt){
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7ec8ff');g.addColorStop(.25,'#bfe6ff');g.addColorStop(.26,'#5cb85c');g.addColorStop(1,'#2f7d32');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
